@@ -1,0 +1,80 @@
+{
+  "settings": {
+    "currency": "KES",
+    "alertThreshold": 80
+  },
+  "budgets": [
+    {
+      "id": "2026-03",
+      "periodType": "monthly",
+      "startDate": "2026-03-01",
+      "endDate": "2026-03-31",
+      "totalAllocated": 15000,
+      "categories": [
+        {
+          "name": "Food",
+          "allocated": 5000
+        },
+        {
+          "name": "Transport",
+          "allocated": 2000
+        },
+        {
+          "name": "Rent",
+          "allocated": 5000
+        },
+        {
+          "name": "Miscellaneous",
+          "allocated": 3000
+        }
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-income-helb-2026-03",
+      "date": "2026-03-03",
+      "type": "income",
+      "amount": 20000,
+      "category": null,
+      "description": "HELB disbursement",
+      "incomeSource": "HELB"
+    },
+    {
+      "id": "tx-food-2026-03-01",
+      "date": "2026-03-05",
+      "type": "expense",
+      "amount": 4500,
+      "category": "Food",
+      "description": "Groceries and meals",
+      "incomeSource": null
+    },
+    {
+      "id": "tx-transport-2026-03-01",
+      "date": "2026-03-07",
+      "type": "expense",
+      "amount": 2400,
+      "category": "Transport",
+      "description": "Commute and rides",
+      "incomeSource": null
+    },
+    {
+      "id": "tx-rent-2026-03-01",
+      "date": "2026-03-01",
+      "type": "expense",
+      "amount": 3000,
+      "category": "Rent",
+      "description": "Hostel payment",
+      "incomeSource": null
+    },
+    {
+      "id": "tx-misc-2026-03-01",
+      "date": "2026-03-10",
+      "type": "expense",
+      "amount": 500,
+      "category": "Miscellaneous",
+      "description": "Unexpected supplies",
+      "incomeSource": null
+    }
+  ]
+}

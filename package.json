@@ -4,8 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npm run cli",
     "build": "tsc && vite build",
+    "build:cli": "tsc -p tsconfig.cli.json && node -e \"require('node:fs').writeFileSync('dist-cli/package.json', JSON.stringify({ type: 'commonjs' }, null, 2))\"",
+    "cli": "npm run build:cli && node dist-cli/cli.js",
     "preview": "vite preview",
     "test": "vitest --pool=threads --run",
     "test:watch": "vitest --pool=threads"

@@ -1,101 +1,342 @@
+# Student Budget CLI
 
+`Student Budget CLI` is a TypeScript command-line app for tracking a student budget by period. It loads budget data from `data/budget.json`, computes income and expenses for the active period, highlights categories that are close to or over budget, and renders a text dashboard in the terminal.
 
+The current implementation includes:
+- Period-based budgeting for `monthly` and `semester` periods
+- Income and expense tracking
+- Per-category spending summaries
+- Warning and critical budget alerts
+- Interactive CLI commands for adding periods and transactions
+- File-backed storage using JSON
 
+## What The App Does
 
-**TUI Library** → `ink` + `ink-testing-library`. It's React-for-CLIs, TypeScript-native, and critically — it has a proper testing library so your TUI components are actually testable. Perfect for TDD.
+The app models budgeting around a `BudgetPeriod`.
 
-**Semester Budget** → Don't treat it as a separate mode. A budget period has a `startDate` and `endDate`. Monthly periods span one month, semester periods span ~16 weeks. Same model, same logic — the agent just labels it differently on the UI. Clean and simple.
+- A period has a date range, total allocation, and category allocations.
+- Transactions are matched into the period by date.
+- Income increases the period total.
+- Expenses are grouped by category and deducted from the allocated amount.
+- Alerts fire when a category reaches the configured threshold or exceeds 100% of its allocation.
 
-**Categories** → Ship with a default set (`Food`, `Transport`, `Rent`, `Airtime/Data`, `Entertainment`, `Miscellaneous`). User can add custom ones in Budget Setup.
+When you run the CLI, it can:
 
----
+1. initialize a data file
+2. add a budget period
+3. add income
+4. add an expense against a period category
+5. show the dashboard for the active or selected period
+6. list transactions for the active or selected period
+
+When you run `show`, it:
+
+1. loads data from `data/budget.json`
+2. finds the active budget period for today, or falls back to the most recent period
+3. computes a summary for that period
+4. prints a dashboard showing totals, category bars, and active alerts
+
+## How To Use It
+
+### Prerequisites
+
+- Node.js
+- npm
+
+### Install Dependencies
+
+```bash
+npm install
+```
+
+### Run The CLI
+
+```bash
+npm run cli
+```
+
+`npm run dev` is also wired to the CLI entrypoint.
+
+### Available Commands
+
+Show the active or most recent budget summary:
+
+```bash
+npm run cli -- show
+```
+
+Show a specific period:
+
+```bash
+npm run cli -- show 2026-03
+```
+
+Initialize a blank data file:
+
+```bash
+npm run cli -- init
+```
+
+Create a budget period interactively:
+
+```bash
+npm run cli -- add-period
+```
+
+Add an income transaction interactively:
+
+```bash
+npm run cli -- add-income
+```
+
+Add an expense transaction interactively:
+
+```bash
+npm run cli -- add-expense
+```
+
+List transactions for the active or selected period:
+
+```bash
+npm run cli -- transactions
+```
+
+```bash
+npm run cli -- transactions 2026-03
+```
+
+Show command help:
+
+```bash
+npm run cli -- help
+```
+
+### Interactive Input Notes
+
+- `add-period`, `add-income`, and `add-expense` prompt in the terminal for the values they need.
+- `add-expense` requires a budget period that covers the transaction date.
+- `add-income` can still be recorded even if no period exists yet.
+- The CLI is intended for normal interactive terminal use.
+
+### Run Tests
+
+```bash
+npm test
+```
+
+### Build The Project
+
+Browser build:
+
+```bash
+npm run build
+```
+
+CLI build:
+
+```bash
+npm run build:cli
+```
+
+## Data File
+
+The live app data is stored in:
+
+```text
+data/budget.json
+```
+
+That file contains:
+
+- `settings`
+- `budgets`
+- `transactions`
+
+Example shape:
+
+```json
+{
+  "settings": {
+    "currency": "KES",
+    "alertThreshold": 80
+  },
+  "budgets": [
+    {
+      "id": "2026-03",
+      "periodType": "monthly",
+      "startDate": "2026-03-01",
+      "endDate": "2026-03-31",
+      "totalAllocated": 15000,
+      "categories": [
+        { "name": "Food", "allocated": 5000 },
+        { "name": "Transport", "allocated": 2000 }
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "date": "2026-03-03",
+      "type": "income",
+      "amount": 20000,
+      "category": null,
+      "description": "HELB disbursement",
+      "incomeSource": "HELB"
+    },
+    {
+      "id": "tx-2",
+      "date": "2026-03-05",
+      "type": "expense",
+      "amount": 4500,
+      "category": "Food",
+      "description": "Groceries",
+      "incomeSource": null
+    }
+  ]
+}
+```
+
+## Example Output
+
+```text
+Student Budget CLI
+Viewing March 2026
+
+March 2026 (monthly, threshold 80%)
+Income: KES 20,000.00
+Expenses: KES 10,400.00
+Net Balance: KES 9,600.00
+```
+
+## Architecture
+
+The codebase is organized in layers so the business rules stay separate from rendering and storage.
+
+### `src/types`
+
+Shared contracts for the whole app:
+
+- period types
+- transaction types
+- alert levels
+- stored data shapes
+- computed summary shapes
+
+`src/types/index.ts` is the main source of truth for cross-layer data contracts.
+
+### `src/models`
+
+Domain validation and small model helpers.
+
+- `BudgetPeriod.ts` validates period structure and allocation rules
+- `Transaction.ts` validates income and expense rules
+- `Category.ts` contains category helpers and default categories
+
+These files are intentionally small and focused on domain correctness.
+
+### `src/utils`
+
+Pure helper functions with no storage or UI concerns.
+
+- `dateUtils.ts` handles period IDs, date ranges, date checks, and display formatting
+- `formatters.ts` handles currency, percentage, period label, and remaining-budget formatting
+
+### `src/services`
+
+Application logic and persistence.
+
+- `StorageService.ts`
+  Reads and writes `data/budget.json`
+- `BudgetService.ts`
+  Creates periods, finds active periods, and computes category and period summaries
+- `TransactionService.ts`
+  Adds, deletes, filters, and aggregates transactions
+- `AlertService.ts`
+  Evaluates threshold-based alerts and produces user-facing alert messages
+
+This is the core business layer of the app.
+
+### `src/ui`
+
+Terminal-oriented presentation components.
+
+- `components/AlertBanner.ts`
+- `components/CategoryBar.ts`
+- `screens/Dashboard.ts`
+
+These render text-based output for the dashboard. The current tests exercise this layer as a CLI/TUI-style interface.
+
+### `src/cli.ts`
+
+The runtime entrypoint for the app.
+
+It coordinates:
+
+1. loading persisted data
+2. routing commands
+3. prompting for user input when needed
+4. selecting the relevant period
+5. saving new budgets and transactions
+6. computing summaries and printing terminal output
 
 ## Project Structure
 
-This is the most important thing to align on, because every import path in every test file is a direct instruction to the agent about where code lives.
+```text
+typescript_v2/
+|-- data/
+|   `-- budget.json
+|-- src/
+|   |-- cli.ts
+|   |-- models/
+|   |-- services/
+|   |-- types/
+|   |-- ui/
+|   `-- utils/
+|-- tests/
+|   |-- models/
+|   |-- services/
+|   |-- ui/
+|   `-- utils/
+|-- package.json
+|-- tsconfig.json
+`-- tsconfig.cli.json
+```
 
-```
-student-budget/
-├── src/
-│   ├── types/
-│   │   └── index.ts          # All shared interfaces & enums
-│   ├── models/
-│   │   ├── BudgetPeriod.ts
-│   │   ├── Transaction.ts
-│   │   └── Category.ts
-│   ├── services/
-│   │   ├── StorageService.ts  # reads/writes the JSON file
-│   │   ├── BudgetService.ts   # budget period CRUD + calculations
-│   │   ├── TransactionService.ts
-│   │   └── AlertService.ts    # threshold logic
-│   ├── utils/
-│   │   ├── dateUtils.ts
-│   │   └── formatters.ts      # currency formatting, % display
-│   └── ui/
-│       ├── components/
-│       │   ├── CategoryBar.tsx      # progress bar per category
-│       │   ├── AlertBanner.tsx
-│       │   └── TransactionList.tsx
-│       └── screens/
-│           ├── Dashboard.tsx
-│           ├── ExpenseScreen.tsx
-│           ├── IncomeScreen.tsx
-│           ├── BudgetSetupScreen.tsx
-│           └── SettingsScreen.tsx
-├── tests/
-│   ├── models/
-│   ├── services/
-│   ├── utils/
-│   └── ui/
-│       ├── components/
-│       └── screens/
-├── data/
-│   └── budget.json            # the live data file
-├── jest.config.ts
-├── tsconfig.json
-└── package.json
-```
+## Testing Approach
+
+The project is heavily test-driven.
+
+- model tests cover validation rules
+- utility tests cover pure formatting and date logic
+- service tests cover business logic and storage behavior
+- UI tests verify rendered dashboard text
+
+Current test coverage is centered around the dashboard and service layers rather than interactive command workflows.
+
+## Current Scope
+
+What is implemented now:
+
+- JSON-backed budget data
+- interactive `init`, `add-period`, `add-income`, `add-expense`, `show`, and `transactions` commands
+- summary computation for a budget period
+- alert evaluation
+- CLI dashboard rendering
+
+What is not yet implemented as a full end-user workflow:
+
+- multi-screen navigation
+- persistent editing flows inside the terminal UI
+- edit and delete commands for budgets and transactions
+- richer reporting beyond the dashboard and period transaction list
+
+## Notes
+
+- The repository still contains the original Vite browser scaffold files, but the app itself is a CLI-first project.
+- The tested UI is terminal-oriented, not a browser dashboard.
+
 
 ---
-
-## Testing Strategy (Layer by Layer)
-
-We'll write tests in this order — from the inside out — because each layer depends on the one below:
-
-```
-types → models → utils → services → ui components → screens
-```
-
-This means:
-
-**Layer 1** — `types/index.ts` — no tests, just interfaces. But every test imports from here so we define it first.
-
-**Layer 2** — `models/` — pure data shape validation tests. Does a `BudgetPeriod` correctly reject invalid data? Does a `Transaction` enforce required fields?
-
-**Layer 3** — `utils/` — pure functions, easiest to test. Date range checks, currency formatting, percentage calculation.
-
-**Layer 4** — `services/` — the core business logic. `AlertService` is the most critical — test the threshold logic thoroughly. `StorageService` we mock the filesystem. `BudgetService` and `TransactionService` test calculations against known data.
-
-**Layer 5** — `ui/components/` — use `ink-testing-library` to test rendered output. Does `CategoryBar` show yellow when at 80%? Does `AlertBanner` render the right message?
-
-**Layer 6** — `ui/screens/` — integration-level TUI tests. Does the Dashboard show all active alerts?
-
----
-
-## How the Agent Reads the Tests
-
-Every test file's import is a contract. For example:
-
-```ts
-// tests/services/AlertService.test.ts
-import { AlertService } from '../../src/services/AlertService';
-import { BudgetPeriod } from '../../src/types/index';
-```
-
-The agent sees this and knows: create `src/services/AlertService.ts` and the `BudgetPeriod` type must live in `src/types/index.ts`. You don't have to tell it anything else about file placement.
-
----
-
 
 ## How We Built This App With AI 
 

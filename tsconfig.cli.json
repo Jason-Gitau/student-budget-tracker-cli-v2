@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "./dist-cli",
+    "rootDir": "./src",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowImportingTsExtensions": false,
+    "verbatimModuleSyntax": false,
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": [
+    "src/cli.ts",
+    "src/services/**/*.ts",
+    "src/utils/**/*.ts",
+    "src/models/**/*.ts",
+    "src/types/**/*.ts",
+    "src/ui/**/*.ts"
+  ],
+  "exclude": [
+    "src/main.ts",
+    "src/counter.ts"
+  ]
+}
